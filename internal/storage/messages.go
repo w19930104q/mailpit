@@ -139,6 +139,15 @@ func Store(body *[]byte, username *string) (string, error) {
 		return "", err
 	}
 
+	// Ensure the committed data is fully durable before the SMTP server confirms receipt.
+	// In WAL mode this checkpoints the WAL frames into the main database file so the
+	// message is readable even if a later crash-truncated WAL is discarded.
+	if sqlDriver == "sqlite" {
+		if _, err := db.Exec("PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
+			logger.Log().Warnf("[db] WAL checkpoint after message store failed: %s", err.Error())
+		}
+	}
+
 	// The tags are collected in order of priority: the operator's own tag filters first, then the
 	// authenticated username, then plus-addresses and X-Tags last, as the content of a message is
 	// the least trusted source. A message can only have MaxTagsPerMessage tags, so the first

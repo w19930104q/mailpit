@@ -328,3 +328,98 @@ func TestStoreUnparsableMessage(t *testing.T) {
 
 	assertEqual(t, CountTotal(), uint64(0), "no message should be stored")
 }
+
+// TestDurabilityPlainEmail verifies that after Store returns success a plain text
+// email is immediately readable from the database (both summary and raw bytes).
+func TestDurabilityPlainEmail(t *testing.T) {
+	setup("")
+	defer Close()
+
+	t.Log("Testing durability: plain text email immediately readable after store")
+
+	id, err := Store(&testTextEmail, nil)
+	if err != nil {
+		t.Fatalf("Store failed: %v", err)
+	}
+	if id == "" {
+		t.Fatal("Store returned empty ID")
+	}
+
+	msg, err := GetMessage(id)
+	if err != nil {
+		t.Fatalf("GetMessage failed immediately after Store: %v", err)
+	}
+	if msg.Subject != "Plain text email" {
+		t.Errorf("unexpected subject: %q", msg.Subject)
+	}
+
+	raw, err := GetMessageRaw(id)
+	if err != nil {
+		t.Fatalf("GetMessageRaw failed immediately after Store: %v", err)
+	}
+	if len(raw) == 0 {
+		t.Fatal("raw message is empty")
+	}
+
+	t.Logf("Stored plain email %s, subject=%q, size=%d", id, msg.Subject, len(raw))
+}
+
+// TestDurabilityAttachmentEmail verifies that after Store returns success an email
+// with MIME attachments is immediately readable including its parts.
+func TestDurabilityAttachmentEmail(t *testing.T) {
+	setup("")
+	defer Close()
+
+	t.Log("Testing durability: email with attachment immediately readable after store")
+
+	id, err := Store(&testMimeEmail, nil)
+	if err != nil {
+		t.Fatalf("Store failed: %v", err)
+	}
+	if id == "" {
+		t.Fatal("Store returned empty ID")
+	}
+
+	msg, err := GetMessage(id)
+	if err != nil {
+		t.Fatalf("GetMessage failed immediately after Store: %v", err)
+	}
+	if msg.Subject != "inline + attachment" {
+		t.Errorf("unexpected subject: %q", msg.Subject)
+	}
+	if len(msg.Attachments) != 1 {
+		t.Errorf("expected 1 attachment, got %d", len(msg.Attachments))
+	}
+	if len(msg.Inline) != 1 {
+		t.Errorf("expected 1 inline, got %d", len(msg.Inline))
+	}
+
+	raw, err := GetMessageRaw(id)
+	if err != nil {
+		t.Fatalf("GetMessageRaw failed immediately after Store: %v", err)
+	}
+	if len(raw) == 0 {
+		t.Fatal("raw message is empty")
+	}
+
+	t.Logf("Stored attachment email %s, attachments=%d inline=%d size=%d",
+		id, len(msg.Attachments), len(msg.Inline), len(raw))
+}
+
+// TestStoreWithClosedDatabase verifies that Store returns an error when
+// the database has been closed, simulating a storage failure. The SMTP
+// server must not respond "250 Ok" in this case.
+func TestStoreWithClosedDatabase(t *testing.T) {
+	setup("")
+
+	t.Log("Testing simulated storage failure: closed database")
+
+	Close()
+
+	id, err := Store(&testTextEmail, nil)
+	if err == nil {
+		t.Fatalf("Store should have failed on a closed database, but returned id=%q", id)
+	}
+
+	t.Logf("Store correctly returned error on closed database: %v", err)
+}

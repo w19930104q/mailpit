@@ -198,10 +198,10 @@ func InitDB() error {
 	if sqlDriver == "sqlite" {
 		if config.DisableWAL {
 			// disable WAL mode for SQLite, allows NFS mounted DBs
-			_, err = db.Exec("PRAGMA journal_mode=DELETE; PRAGMA synchronous=NORMAL;")
+			_, err = db.Exec("PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL;")
 		} else {
 			// SQLite performance tuning (https://phiresky.github.io/blog/2020/sqlite-performance-tuning/)
-			_, err = db.Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;")
+			_, err = db.Exec("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL;")
 		}
 		if err != nil {
 			return err
