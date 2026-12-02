@@ -22,7 +22,6 @@ import (
 	"github.com/axllent/mailpit/internal/logger"
 	"github.com/axllent/mailpit/internal/shortuuid"
 	"github.com/axllent/mailpit/internal/tools"
-	"github.com/axllent/mailpit/server/webhook"
 	"github.com/axllent/mailpit/server/websockets"
 	"github.com/jhillyerd/enmime/v2"
 	"github.com/leporo/sqlf"
@@ -31,13 +30,13 @@ import (
 // Store will save an email to the database tables.
 // The username is the authentication username of either the SMTP or HTTP client (blank for none).
 // Returns the database ID of the saved message.
-func Store(body *[]byte, username *string) (string, error) {
+func Store(body *[]byte, username *string) (string, *MessageSummary, error) {
 	// Parse message body with enmime
 	env, err := storeParser.ReadEnvelope(bytes.NewReader(*body))
 	if err != nil {
 		logger.Log().Warnf("[message] %s", err.Error())
 		// the message can never be parsed, so reject it permanently rather than have the client retry
-		return "", errors.New("554 5.6.0 Unable to parse message")
+		return "", nil, errors.New("554 5.6.0 Unable to parse message")
 	}
 
 	from := &mail.Address{}
@@ -77,14 +76,14 @@ func Store(body *[]byte, username *string) (string, error) {
 
 	summaryJSON, err := json.Marshal(obj)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	subject := env.GetHeader("Subject")
 
 	metaSearchText, err := createMetaSearchText(obj, subject)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	// begin a transaction to ensure both the message
@@ -92,7 +91,7 @@ func Store(body *[]byte, username *string) (string, error) {
 	ctx := context.Background()
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	// roll back if it fails
@@ -111,7 +110,7 @@ func Store(body *[]byte, username *string) (string, error) {
 	// insert mail summary data
 	_, err = tx.Exec(sql, created.UnixMilli(), id, messageID, subject, string(summaryJSON), size, inline, attachments, searchText, metaSearchText, snippet)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	if config.Compression > 0 {
@@ -132,11 +131,11 @@ func Store(body *[]byte, username *string) (string, error) {
 	}
 
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	if err := tx.Commit(); err != nil {
-		return "", err
+		return "", nil, err
 	}
 
 	// The tags are collected in order of priority: the operator's own tag filters first, then the
@@ -179,7 +178,7 @@ func Store(body *[]byte, username *string) (string, error) {
 	if len(tags) > 0 {
 		setTags, err = SetMessageTags(id, tags)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 	}
 
@@ -219,7 +218,6 @@ func Store(body *[]byte, username *string) (string, error) {
 	}
 
 	websockets.Broadcast("new", c)
-	webhook.Send(c)
 
 	dbLastAction.touch()
 
@@ -227,7 +225,7 @@ func Store(body *[]byte, username *string) (string, error) {
 
 	logger.Log().Debugf("[db] saved message %s (%d bytes)", id, size)
 
-	return id, nil
+	return id, c, nil
 }
 
 // List returns a subset of messages from the mailbox,

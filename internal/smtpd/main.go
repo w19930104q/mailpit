@@ -19,6 +19,7 @@ import (
 	"github.com/axllent/mailpit/internal/storage"
 	"github.com/axllent/mailpit/internal/tools"
 	"github.com/axllent/mailpit/server/websockets"
+	"github.com/axllent/mailpit/server/webhook"
 	"github.com/pkg/errors"
 )
 
@@ -202,7 +203,14 @@ func storeWithinBudget(data *[]byte, smtpUser *string) (string, error) {
 	}
 	defer release()
 
-	return storage.Store(data, smtpUser)
+	id, summary, err := storage.Store(data, smtpUser)
+	if err != nil {
+		return "", err
+	}
+	if summary != nil {
+		webhook.Send(summary)
+	}
+	return id, nil
 }
 
 // maxReasonLength is the longest reason (from the error of the parser) which is sent to the client.

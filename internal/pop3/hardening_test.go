@@ -92,7 +92,7 @@ func storeRaw(t *testing.T, raw string) {
 	t.Helper()
 
 	b := []byte(raw)
-	if _, err := storage.Store(&b, nil); err != nil {
+	if _, _, err := storage.Store(&b, nil); err != nil {
 		t.Fatalf("storing message: %v", err)
 	}
 }

@@ -27,6 +27,7 @@ import (
 	"github.com/axllent/mailpit/internal/snakeoil"
 	"github.com/axllent/mailpit/internal/storage"
 	"github.com/axllent/mailpit/internal/tools"
+	"github.com/axllent/mailpit/server/webhook"
 	"github.com/axllent/mailpit/server/apiv1"
 	"github.com/axllent/mailpit/server/handlers"
 	"github.com/axllent/mailpit/server/websockets"
@@ -61,6 +62,8 @@ func Listen() {
 	go websockets.MessageHub.Run()
 
 	go pop3.Run()
+
+	webhook.StartRetryLoop()
 
 	r := apiRoutes()
 

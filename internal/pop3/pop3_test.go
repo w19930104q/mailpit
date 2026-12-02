@@ -364,7 +364,7 @@ func TestPOP3DotStuffing(t *testing.T) {
 	}
 
 	bufBytes := buf.Bytes()
-	_, err = storage.Store(&bufBytes, nil)
+	_, _, err = storage.Store(&bufBytes, nil)
 	if err != nil {
 		t.Fatal("error storing message:", err)
 	}
@@ -560,7 +560,7 @@ func insertEmailData(t *testing.T) {
 
 		bufBytes := buf.Bytes()
 
-		id, err := storage.Store(&bufBytes, nil)
+		id, _, err := storage.Store(&bufBytes, nil)
 		if err != nil {
 			t.Log("error ", err)
 			t.Fail()

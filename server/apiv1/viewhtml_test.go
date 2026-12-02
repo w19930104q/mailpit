@@ -17,7 +17,7 @@ func storeHTMLEmail(t *testing.T, html string) string {
 
 	raw := []byte("From: a@example.test\r\nTo: b@example.test\r\nSubject: html\r\n" +
 		"MIME-Version: 1.0\r\nContent-Type: text/html; charset=utf-8\r\n\r\n" + html + "\r\n")
-	id, err := storage.Store(&raw, nil)
+	id, _, err := storage.Store(&raw, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

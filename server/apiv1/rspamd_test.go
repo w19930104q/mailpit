@@ -37,7 +37,7 @@ func TestRspamdCheckHandler(t *testing.T) {
 	}
 
 	raw := []byte("From: a@example.test\r\nTo: b@example.test\r\nSubject: spam\r\n\r\nbody\r\n")
-	id, err := storage.Store(&raw, nil)
+	id, _, err := storage.Store(&raw, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

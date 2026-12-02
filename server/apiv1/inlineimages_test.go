@@ -215,7 +215,7 @@ func TestViewHTMLRewritesInlineImages(t *testing.T) {
 		`<html><body><img src="cid:logo@test"><img src=cid:logo@test width=5><img src="cid:other"></body></html>` + "\r\n" +
 		"--b1\r\nContent-Type: image/png\r\nContent-ID: <logo@test>\r\nContent-Disposition: inline; filename=\"l.png\"\r\n" +
 		"Content-Transfer-Encoding: base64\r\n\r\niVBORw0KGgo=\r\n--b1--\r\n")
-	id, err := storage.Store(&raw, nil)
+	id, _, err := storage.Store(&raw, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
